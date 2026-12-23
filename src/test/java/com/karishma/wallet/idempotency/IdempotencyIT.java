@@ -146,4 +146,34 @@ class IdempotencyIT extends IntegrationTestBase {
         assertThat(okBodies).containsOnly(okBodies.get(0));
         assertMoved(from, to, 950, 50, 1);
     }
+
+    @Test
+    void sameKeyAndBodyOnAnotherWalletReturns422() {
+        String first = newWallet(0);
+        String second = newWallet(0);
+        String key = UUID.randomUUID().toString();
+        Map<String, Object> body = Map.of("amountMinor", 100);
+        assertThat(postWithKey(key, "/wallets/" + first + "/deposit", body, Map.class).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+        var res = postWithKey(key, "/wallets/" + second + "/deposit", body, Map.class);
+        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+        assertThat(res.getBody()).containsEntry("code", "IDEMPOTENCY_KEY_REUSED");
+        assertThat(balance(second)).isZero();
+        assertThat(ledgerRows(second, "DEPOSIT")).isZero();
+    }
+
+    @Test
+    void oversizedBodyReturns413WithoutClaimingTheKey() {
+        String id = newWallet(0);
+        String url = "/wallets/" + id + "/deposit";
+        String key = UUID.randomUUID().toString();
+        var res = postWithKey(key, url, Map.of("amountMinor", 100, "category", "x".repeat(16 * 1024)), Map.class);
+        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.PAYLOAD_TOO_LARGE);
+        assertThat(res.getBody()).containsEntry("code", "PAYLOAD_TOO_LARGE");
+        assertThat(balance(id)).isZero();
+        assertThat(ledgerRows(id, "DEPOSIT")).isZero();
+        assertThat(postWithKey(key, url, Map.of("amountMinor", 100), Map.class).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+        assertThat(balance(id)).isEqualTo(100);
+    }
 }

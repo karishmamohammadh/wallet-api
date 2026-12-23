@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpStatus;
 
 class HistoryIT extends IntegrationTestBase {
@@ -46,5 +48,13 @@ class HistoryIT extends IntegrationTestBase {
         var res = rest.getForEntity("/wallets/" + UUID.randomUUID() + "/transactions", Map.class);
         assertThat(res.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(res.getBody()).containsEntry("code", "WALLET_NOT_FOUND");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"page=2147483647", "page=2147483647&size=100", "page=-1", "size=0"})
+    void outOfRangePagingIsClamped(String query) {
+        String id = walletWithDeposits(1);
+        var res = rest.getForEntity("/wallets/" + id + "/transactions?" + query, Map.class);
+        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.OK);
     }
 }

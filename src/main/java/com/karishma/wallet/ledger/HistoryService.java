@@ -27,8 +27,9 @@ public class HistoryService {
     @Transactional(readOnly = true)
     public PageResponse<TransactionResponse> history(UUID walletId, int page, int size) {
         wallets.get(walletId);
-        int p = Math.max(page, 0);
         int s = size < 1 ? DEFAULT_SIZE : Math.min(size, MAX_SIZE);
+        // capped so the row offset (p * s) still fits in an int
+        int p = Math.min(Math.max(page, 0), Integer.MAX_VALUE / s);
         // id is a tie-breaker so equal timestamps still page deterministically
         Sort sort = Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "id"));
         Page<LedgerEntry> result = ledger.findByWalletId(walletId, PageRequest.of(p, s, sort));

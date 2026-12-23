@@ -17,8 +17,8 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.time.YearMonth;
-import java.time.format.DateTimeParseException;
 import java.util.UUID;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -58,7 +58,7 @@ public class WalletController {
     @Operation(summary = "Deposit money into a wallet")
     @Parameter(name = "Idempotency-Key", in = ParameterIn.HEADER, required = true,
             description = "Unique per operation; repeat the same key to retry safely", schema = @Schema(type = "string"))
-    @PostMapping("/{id}/deposit")
+    @PostMapping(path = "/{id}/deposit", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<TransactionResponse> deposit(@PathVariable UUID id, @RequestBody AmountRequest request) {
         return ResponseEntity.ok()
                 .body(TransactionResponse.from(service.deposit(id, request.amountMinor())));
@@ -67,7 +67,7 @@ public class WalletController {
     @Operation(summary = "Withdraw money, optionally with a spending category")
     @Parameter(name = "Idempotency-Key", in = ParameterIn.HEADER, required = true,
             description = "Unique per operation; repeat the same key to retry safely", schema = @Schema(type = "string"))
-    @PostMapping("/{id}/withdraw")
+    @PostMapping(path = "/{id}/withdraw", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<TransactionResponse> withdraw(@PathVariable UUID id, @RequestBody AmountRequest request) {
         return ResponseEntity.ok()
                 .body(TransactionResponse.from(service.withdraw(id, request.amountMinor(), request.category())));
@@ -84,12 +84,9 @@ public class WalletController {
     @GetMapping("/{id}/summary")
     public SummaryResponse summary(@PathVariable UUID id,
             @Parameter(required = true, example = "2026-12") @RequestParam(required = false) String month) {
-        YearMonth ym;
-        try {
-            ym = YearMonth.parse(month);
-        } catch (DateTimeParseException | NullPointerException e) {
+        if (month == null || !month.matches("\\d{4}-(0[1-9]|1[0-2])")) {
             throw new InvalidMonthException("month must be in the format YYYY-MM");
         }
-        return summary.summary(id, ym);
+        return summary.summary(id, YearMonth.parse(month));
     }
 }

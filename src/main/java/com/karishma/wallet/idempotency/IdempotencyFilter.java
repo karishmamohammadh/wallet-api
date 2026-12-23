@@ -2,6 +2,7 @@ package com.karishma.wallet.idempotency;
 
 import com.karishma.wallet.error.IdempotencyKeyReusedException;
 import com.karishma.wallet.error.MissingIdempotencyKeyException;
+import com.karishma.wallet.error.PayloadTooLargeException;
 import com.karishma.wallet.error.RequestInProgressException;
 import com.karishma.wallet.idempotency.IdempotencyStore.StoredResponse;
 import jakarta.servlet.FilterChain;
@@ -39,6 +40,8 @@ public class IdempotencyFilter extends OncePerRequestFilter {
             List.of("/wallets/{id}/deposit", "/wallets/{id}/withdraw", "/transfers").stream()
                     .map(PathPatternParser.defaultInstance::parse).toList();
 
+    private static final int MAX_BODY_BYTES = 16 * 1024;
+
     private final IdempotencyStore store;
     private final HandlerExceptionResolver exceptionResolver;
 
@@ -69,12 +72,16 @@ public class IdempotencyFilter extends OncePerRequestFilter {
             if (!StringUtils.hasText(key)) {
                 throw new MissingIdempotencyKeyException();
             }
-            byte[] body = request.getInputStream().readAllBytes();
+            byte[] body = request.getInputStream().readNBytes(MAX_BODY_BYTES + 1);
+            if (body.length > MAX_BODY_BYTES) {
+                throw new PayloadTooLargeException(MAX_BODY_BYTES);
+            }
             stored = store.execute(key, hash(request, body), () -> {
                 ran[0] = true;
                 return run(chain, new CachedBodyRequest(request, body), buffered);
             });
-        } catch (MissingIdempotencyKeyException | IdempotencyKeyReusedException | RequestInProgressException e) {
+        } catch (MissingIdempotencyKeyException | PayloadTooLargeException | IdempotencyKeyReusedException
+                | RequestInProgressException e) {
             // Filters run outside the controllers, so hand the error to ApiExceptionHandler explicitly.
             exceptionResolver.resolveException(request, response, null, e);
             return;

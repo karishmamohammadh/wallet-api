@@ -1,5 +1,6 @@
 package com.karishma.wallet.support;
 
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -7,6 +8,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -55,5 +57,12 @@ public abstract class IntegrationTestBase {
         HttpHeaders headers = new HttpHeaders();
         headers.set("Idempotency-Key", key);
         return rest.postForEntity(url, new HttpEntity<>(body, headers), type);
+    }
+
+    protected ResponseEntity<String> postAcceptingPlainText(String url, Object body) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.set("Idempotency-Key", UUID.randomUUID().toString());
+        headers.setAccept(List.of(MediaType.TEXT_PLAIN));
+        return rest.postForEntity(url, new HttpEntity<>(body, headers), String.class);
     }
 }

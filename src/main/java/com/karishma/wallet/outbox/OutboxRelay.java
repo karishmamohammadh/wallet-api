@@ -25,7 +25,8 @@ public class OutboxRelay {
     // Longer than the producer's delivery.timeout.ms, so a send has really ended before we retry it.
     private static final long SEND_TIMEOUT_SECONDS = 7;
 
-    // 15 s + max.block.ms (5 s) + SEND_TIMEOUT stays under lockAtMostFor, so no other instance overlaps this batch.
+    // 15 s + max.block.ms (5 s) + SEND_TIMEOUT = 27 s stays under lockAtMostFor (30 s), so no other instance overlaps
+    // this batch. Database time is not included; about 3 s is left for it.
     private static final Duration BATCH_LIMIT = Duration.ofSeconds(15);
 
     private final OutboxRepository outbox;
@@ -65,7 +66,7 @@ public class OutboxRelay {
             Thread.currentThread().interrupt();
             return false;
         } catch (ExecutionException | TimeoutException | KafkaException | JsonProcessingException e) {
-            log.warn("Outbox event {} not published, will retry", event.getId(), e);
+            log.warn("Outbox event {} not published, will retry: {}", event.getId(), e.toString());
             return false;
         }
     }

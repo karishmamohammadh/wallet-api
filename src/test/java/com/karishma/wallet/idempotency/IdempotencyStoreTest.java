@@ -31,12 +31,12 @@ class IdempotencyStoreTest {
 
     private final Map<String, String> data = new ConcurrentHashMap<>();
     private final AtomicInteger runs = new AtomicInteger();
+    private final StringRedisTemplate redis = mock(StringRedisTemplate.class);
     private IdempotencyStore store;
 
     @BeforeEach
     @SuppressWarnings("unchecked")
     void setUp() {
-        StringRedisTemplate redis = mock(StringRedisTemplate.class);
         ValueOperations<String, String> ops = mock(ValueOperations.class);
         when(redis.opsForValue()).thenReturn(ops);
         when(ops.setIfAbsent(anyString(), anyString(), eq(TTL)))
@@ -95,5 +95,15 @@ class IdempotencyStoreTest {
         });
         assertThat(first.body()).isEqualTo("run 1");
         assertThat(runs).hasValue(1);
+    }
+
+    @Test
+    void failedReleaseDoesNotHideTheOriginalError() {
+        IllegalStateException original = new IllegalStateException("boom");
+        RuntimeException redisDown = new RuntimeException("redis down");
+        when(redis.delete(anyString())).thenThrow(redisDown);
+        assertThatThrownBy(() -> store.execute("k", "hash", () -> {
+            throw original;
+        })).isSameAs(original).hasSuppressedException(redisDown);
     }
 }

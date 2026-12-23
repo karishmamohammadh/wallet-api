@@ -3,6 +3,7 @@ package com.karishma.wallet.ledger;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.karishma.wallet.support.IntegrationTestBase;
+import java.net.URI;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
@@ -90,8 +91,9 @@ class SummaryIT extends IntegrationTestBase {
     @Test
     void invalidMonthReturns400() {
         String id = wallet();
-        for (String q : List.of("?month=2026-13", "?month=abc", "")) {
-            var res = rest.getForEntity("/wallets/" + id + "/summary" + q, Map.class);
+        for (String q : List.of("?month=2026-13", "?month=abc", "?month=%2B999999999-12", "")) {
+            // a URI, because a String would have its % encoded again
+            var res = rest.getForEntity(URI.create(rest.getRootUri() + "/wallets/" + id + "/summary" + q), Map.class);
             assertThat(res.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             assertThat(res.getBody()).containsEntry("code", "VALIDATION_FAILED");
         }

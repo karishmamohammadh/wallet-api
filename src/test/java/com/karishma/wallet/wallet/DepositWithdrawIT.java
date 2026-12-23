@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.karishma.wallet.support.IntegrationTestBase;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpStatus;
 
 class DepositWithdrawIT extends IntegrationTestBase {
@@ -66,5 +68,28 @@ class DepositWithdrawIT extends IntegrationTestBase {
         var res = postWithKey("/wallets/" + java.util.UUID.randomUUID() + "/deposit", Map.of("amountMinor", 5), Map.class);
         assertThat(res.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(res.getBody()).containsEntry("code", "WALLET_NOT_FOUND");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"deposit", "withdraw"})
+    void fractionalAmountReturns400AndMovesNothing(String operation) {
+        String id = newWallet();
+        postWithKey("/wallets/" + id + "/deposit", Map.of("amountMinor", 100), Map.class);
+        var res = postWithKey("/wallets/" + id + "/" + operation, Map.of("amountMinor", 10.9), Map.class);
+        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(res.getBody()).containsEntry("code", "VALIDATION_FAILED");
+        assertThat(balance(id)).isEqualTo(100);
+        assertThat(ledgerRows(id)).isEqualTo(1);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"deposit", "withdraw"})
+    void unsupportedAcceptReturns406AndMovesNothing(String operation) {
+        String id = newWallet();
+        postWithKey("/wallets/" + id + "/deposit", Map.of("amountMinor", 100), Map.class);
+        var res = postAcceptingPlainText("/wallets/" + id + "/" + operation, Map.of("amountMinor", 10));
+        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.NOT_ACCEPTABLE);
+        assertThat(balance(id)).isEqualTo(100);
+        assertThat(ledgerRows(id)).isEqualTo(1);
     }
 }

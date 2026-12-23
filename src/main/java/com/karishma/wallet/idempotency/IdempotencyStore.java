@@ -32,7 +32,8 @@ public class IdempotencyStore {
 
     // shortcut: if the app crashes after money moved but before Redis is written, a retry can move money twice;
     // fix later by also storing the key in the ledger table with a unique constraint
-    // (the leftover claim answers 409 until its TTL ends, so the risk starts when the claim is gone)
+    // (a 5xx after the commit also releases the key, so a retry can move money twice in that case too;
+    // the leftover claim answers 409 until its TTL ends, so the risk starts when the claim is gone)
     public StoredResponse execute(String key, String requestHash, Supplier<StoredResponse> action) {
         String redisKey = "idem:" + key;
         if (!Boolean.TRUE.equals(redis.opsForValue().setIfAbsent(redisKey, write(new Entry(requestHash, null)), TTL))) {
@@ -42,7 +43,11 @@ public class IdempotencyStore {
         try {
             response = action.get();
         } catch (RuntimeException | Error e) {
-            redis.delete(redisKey);
+            try {
+                redis.delete(redisKey);
+            } catch (RuntimeException deleteFailure) {
+                e.addSuppressed(deleteFailure);
+            }
             throw e;
         }
         if (response.status() >= 500 || response.status() == 409) {

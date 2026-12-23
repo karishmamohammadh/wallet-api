@@ -114,4 +114,31 @@ class TransferIT extends IntegrationTestBase {
         assertThat(res.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(res.getBody()).containsEntry("code", "VALIDATION_FAILED");
     }
+
+    @Test
+    void fractionalAmountReturns400AndMovesNothing() {
+        String asha = newWallet("Asha", 100);
+        String ravi = newWallet("Ravi", 0);
+        var res = postWithKey("/transfers",
+                Map.of("fromWalletId", asha, "toWalletId", ravi, "amountMinor", 10.9), Map.class);
+        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(res.getBody()).containsEntry("code", "VALIDATION_FAILED");
+        assertNothingMoved(asha, ravi);
+    }
+
+    @Test
+    void unsupportedAcceptReturns406AndMovesNothing() {
+        String asha = newWallet("Asha", 100);
+        String ravi = newWallet("Ravi", 0);
+        var res = postAcceptingPlainText("/transfers", body(asha, ravi, 10));
+        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.NOT_ACCEPTABLE);
+        assertNothingMoved(asha, ravi);
+    }
+
+    private void assertNothingMoved(String asha, String ravi) {
+        assertThat(balance(asha)).isEqualTo(100);
+        assertThat(balance(ravi)).isZero();
+        assertThat(transferRows(asha)).isZero();
+        assertThat(transferRows(ravi)).isZero();
+    }
 }

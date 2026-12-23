@@ -39,6 +39,7 @@ public class TransferService {
         }
         Wallet from = wallets.findById(fromId).orElseThrow(() -> new WalletNotFoundException(fromId));
         Wallet to = wallets.findById(toId).orElseThrow(() -> new WalletNotFoundException(toId));
+        // the order of these calls does not matter: hibernate.order_updates in application.yml sorts the updates by id
         WalletService.credit(to, amountMinor);
         WalletService.debit(from, amountMinor);
         UUID transferId = UUID.randomUUID();
