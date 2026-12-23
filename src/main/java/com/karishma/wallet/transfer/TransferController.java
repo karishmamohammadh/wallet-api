@@ -1,5 +1,9 @@
 package com.karishma.wallet.transfer;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -16,6 +20,9 @@ public class TransferController {
         this.service = service;
     }
 
+    @Operation(summary = "Transfer money between two wallets")
+    @Parameter(name = "Idempotency-Key", in = ParameterIn.HEADER, required = true,
+            description = "Unique per operation; repeat the same key to retry safely", schema = @Schema(type = "string"))
     @PostMapping
     public TransferResult transfer(@Valid @RequestBody TransferRequest request) {
         return service.transfer(request.fromWalletId(), request.toWalletId(), request.amountMinor());
