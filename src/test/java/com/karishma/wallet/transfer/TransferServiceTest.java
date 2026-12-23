@@ -82,7 +82,8 @@ class TransferServiceTest {
     void creditOverflowThrowsInvalidAmountAndLeavesSenderUntouched() {
         Wallet a = wallet(100);
         Wallet b = wallet(Long.MAX_VALUE - 1);
-        assertThatThrownBy(() -> service.transfer(a.getId(), b.getId(), 5)).isInstanceOf(InvalidAmountException.class);
+        assertThatThrownBy(() -> service.transfer(a.getId(), b.getId(), 5)).isInstanceOf(InvalidAmountException.class)
+                .hasMessage("Balance would overflow");
         assertThat(a.getBalanceMinor()).isEqualTo(100);
     }
 }

@@ -1,5 +1,6 @@
 package com.karishma.wallet.wallet;
 
+import com.karishma.wallet.config.RetryOnConflict;
 import com.karishma.wallet.error.InsufficientFundsException;
 import com.karishma.wallet.error.InvalidAmountException;
 import com.karishma.wallet.error.WalletNotFoundException;
@@ -32,6 +33,7 @@ public class WalletService {
         return repository.findById(id).orElseThrow(() -> new WalletNotFoundException(id));
     }
 
+    @RetryOnConflict
     @Transactional
     public LedgerEntry deposit(UUID walletId, long amountMinor) {
         requirePositive(amountMinor);
@@ -40,6 +42,7 @@ public class WalletService {
         return ledger.save(new LedgerEntry(walletId, EntryType.DEPOSIT, amountMinor, null));
     }
 
+    @RetryOnConflict
     @Transactional
     public LedgerEntry withdraw(UUID walletId, long amountMinor, String category) {
         requirePositive(amountMinor);
@@ -52,7 +55,7 @@ public class WalletService {
         try {
             wallet.setBalanceMinor(Math.addExact(wallet.getBalanceMinor(), amountMinor));
         } catch (ArithmeticException e) {
-            throw new InvalidAmountException("Deposit would overflow the wallet balance");
+            throw new InvalidAmountException("Balance would overflow");
         }
     }
 

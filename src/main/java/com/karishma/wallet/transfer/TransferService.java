@@ -1,5 +1,6 @@
 package com.karishma.wallet.transfer;
 
+import com.karishma.wallet.config.RetryOnConflict;
 import com.karishma.wallet.error.SameWalletTransferException;
 import com.karishma.wallet.error.WalletNotFoundException;
 import com.karishma.wallet.ledger.EntryType;
@@ -24,6 +25,7 @@ public class TransferService {
         this.ledger = ledger;
     }
 
+    @RetryOnConflict
     @Transactional
     public TransferResult transfer(UUID fromId, UUID toId, long amountMinor) {
         WalletService.requirePositive(amountMinor);

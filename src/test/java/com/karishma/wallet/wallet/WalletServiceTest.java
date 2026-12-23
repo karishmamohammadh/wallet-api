@@ -53,7 +53,8 @@ class WalletServiceTest {
     @Test
     void depositThatOverflowsLongThrowsInvalidAmount() {
         Wallet w = walletWithBalance(Long.MAX_VALUE - 1);
-        assertThatThrownBy(() -> service.deposit(w.getId(), 5)).isInstanceOf(InvalidAmountException.class);
+        assertThatThrownBy(() -> service.deposit(w.getId(), 5)).isInstanceOf(InvalidAmountException.class)
+                .hasMessage("Balance would overflow");
         assertThat(w.getBalanceMinor()).isEqualTo(Long.MAX_VALUE - 1);
     }
 }

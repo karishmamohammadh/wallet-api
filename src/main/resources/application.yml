@@ -9,6 +9,9 @@ spring:
     hibernate:
       ddl-auto: validate
     open-in-view: false
+    properties:
+      # rows are updated in id order, so opposite transfers (A to B, B to A) cannot deadlock
+      hibernate.order_updates: true
   flyway:
     enabled: true
   data:
