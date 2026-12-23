@@ -22,6 +22,13 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return pd;
     }
 
+    @ExceptionHandler(InvalidMonthException.class)
+    ProblemDetail invalidMonth(InvalidMonthException e) {
+        ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
+        pd.setProperty("code", "VALIDATION_FAILED");
+        return pd;
+    }
+
     @ExceptionHandler(InvalidAmountException.class)
     ProblemDetail invalidAmount(InvalidAmountException e) {
         ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
