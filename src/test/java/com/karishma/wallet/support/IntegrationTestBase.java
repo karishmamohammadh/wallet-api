@@ -45,8 +45,12 @@ public abstract class IntegrationTestBase {
     @Autowired protected JdbcTemplate jdbc;
 
     protected <T> ResponseEntity<T> postWithKey(String url, Object body, Class<T> type) {
+        return postWithKey(UUID.randomUUID().toString(), url, body, type);
+    }
+
+    protected <T> ResponseEntity<T> postWithKey(String key, String url, Object body, Class<T> type) {
         HttpHeaders headers = new HttpHeaders();
-        headers.set("Idempotency-Key", UUID.randomUUID().toString());
+        headers.set("Idempotency-Key", key);
         return rest.postForEntity(url, new HttpEntity<>(body, headers), type);
     }
 }

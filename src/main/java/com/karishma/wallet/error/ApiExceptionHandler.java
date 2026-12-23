@@ -51,6 +51,27 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return pd;
     }
 
+    @ExceptionHandler(MissingIdempotencyKeyException.class)
+    ProblemDetail missingIdempotencyKey(MissingIdempotencyKeyException e) {
+        ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
+        pd.setProperty("code", "MISSING_IDEMPOTENCY_KEY");
+        return pd;
+    }
+
+    @ExceptionHandler(IdempotencyKeyReusedException.class)
+    ProblemDetail idempotencyKeyReused(IdempotencyKeyReusedException e) {
+        ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, e.getMessage());
+        pd.setProperty("code", "IDEMPOTENCY_KEY_REUSED");
+        return pd;
+    }
+
+    @ExceptionHandler(RequestInProgressException.class)
+    ProblemDetail requestInProgress(RequestInProgressException e) {
+        ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+        pd.setProperty("code", "REQUEST_IN_PROGRESS");
+        return pd;
+    }
+
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex,
             HttpHeaders headers, HttpStatusCode status, WebRequest request) {

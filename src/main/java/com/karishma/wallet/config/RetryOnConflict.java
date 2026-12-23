@@ -12,6 +12,9 @@ import org.springframework.retry.annotation.Retryable;
  * Re-runs the whole transaction when another request changed the same wallet; the last conflict is rethrown.
  * 8 attempts because 5 still gave an occasional 409 with 100 simultaneous requests on one wallet.
  * No maxDelay: a cap makes many waiters wake at the same moment. Longest total wait is about 5 s.
+ *
+ * <p>Warning: do not call from inside another @Transactional method. The conflict would then
+ * appear only when the outer transaction commits, after this retry has finished, so nothing is retried.
  */
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
