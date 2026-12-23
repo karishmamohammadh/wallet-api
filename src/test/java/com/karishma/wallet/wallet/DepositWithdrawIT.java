@@ -24,11 +24,11 @@ class DepositWithdrawIT extends IntegrationTestBase {
     @Test
     void depositThenWithdrawUpdatesBalanceAndLedger() {
         String id = newWallet();
-        var dep = postWithKey("/wallets/" + id + "/deposits", Map.of("amountMinor", 1000), Map.class);
-        assertThat(dep.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        var dep = postWithKey("/wallets/" + id + "/deposit", Map.of("amountMinor", 1000), Map.class);
+        assertThat(dep.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(dep.getBody()).containsEntry("type", "DEPOSIT");
-        var wd = postWithKey("/wallets/" + id + "/withdrawals", Map.of("amountMinor", 300, "category", "food"), Map.class);
-        assertThat(wd.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        var wd = postWithKey("/wallets/" + id + "/withdraw", Map.of("amountMinor", 300, "category", "food"), Map.class);
+        assertThat(wd.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(wd.getBody()).containsEntry("type", "WITHDRAWAL").containsEntry("category", "food");
         assertThat(balance(id)).isEqualTo(700);
         assertThat(ledgerRows(id)).isEqualTo(2);
@@ -37,8 +37,8 @@ class DepositWithdrawIT extends IntegrationTestBase {
     @Test
     void failedWithdrawLeavesBalanceAndLedgerUnchanged() {
         String id = newWallet();
-        postWithKey("/wallets/" + id + "/deposits", Map.of("amountMinor", 100), Map.class);
-        var res = postWithKey("/wallets/" + id + "/withdrawals", Map.of("amountMinor", 500, "category", "food"), Map.class);
+        postWithKey("/wallets/" + id + "/deposit", Map.of("amountMinor", 100), Map.class);
+        var res = postWithKey("/wallets/" + id + "/withdraw", Map.of("amountMinor", 500, "category", "food"), Map.class);
         assertThat(res.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
         assertThat(res.getBody()).containsEntry("code", "INSUFFICIENT_FUNDS");
         assertThat(balance(id)).isEqualTo(100);
@@ -48,8 +48,23 @@ class DepositWithdrawIT extends IntegrationTestBase {
     @Test
     void zeroAmountReturns400InvalidAmount() {
         String id = newWallet();
-        var res = postWithKey("/wallets/" + id + "/deposits", Map.of("amountMinor", 0), Map.class);
+        var res = postWithKey("/wallets/" + id + "/deposit", Map.of("amountMinor", 0), Map.class);
         assertThat(res.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(res.getBody()).containsEntry("code", "INVALID_AMOUNT");
+    }
+
+    @Test
+    void negativeAmountReturns400InvalidAmount() {
+        String id = newWallet();
+        var res = postWithKey("/wallets/" + id + "/deposit", Map.of("amountMinor", -5), Map.class);
+        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(res.getBody()).containsEntry("code", "INVALID_AMOUNT");
+    }
+
+    @Test
+    void depositToUnknownWalletReturns404() {
+        var res = postWithKey("/wallets/" + java.util.UUID.randomUUID() + "/deposit", Map.of("amountMinor", 5), Map.class);
+        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(res.getBody()).containsEntry("code", "WALLET_NOT_FOUND");
     }
 }

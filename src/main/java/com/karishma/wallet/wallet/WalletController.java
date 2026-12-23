@@ -7,7 +7,6 @@ import com.karishma.wallet.wallet.dto.WalletResponse;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.UUID;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -37,15 +36,15 @@ public class WalletController {
         return WalletResponse.from(service.get(id));
     }
 
-    @PostMapping("/{id}/deposits")
+    @PostMapping("/{id}/deposit")
     public ResponseEntity<TransactionResponse> deposit(@PathVariable UUID id, @RequestBody AmountRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED)
+        return ResponseEntity.ok()
                 .body(TransactionResponse.from(service.deposit(id, request.amountMinor())));
     }
 
-    @PostMapping("/{id}/withdrawals")
+    @PostMapping("/{id}/withdraw")
     public ResponseEntity<TransactionResponse> withdraw(@PathVariable UUID id, @RequestBody AmountRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED)
+        return ResponseEntity.ok()
                 .body(TransactionResponse.from(service.withdraw(id, request.amountMinor(), request.category())));
     }
 }
