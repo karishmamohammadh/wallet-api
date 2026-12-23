@@ -1,5 +1,6 @@
 package com.karishma.wallet.transfer;
 
+import jakarta.validation.constraints.NotNull;
 import java.util.UUID;
 
-public record TransferRequest(UUID fromWalletId, UUID toWalletId, long amountMinor) {}
+public record TransferRequest(@NotNull UUID fromWalletId, @NotNull UUID toWalletId, long amountMinor) {}

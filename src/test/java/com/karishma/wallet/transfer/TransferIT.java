@@ -3,9 +3,12 @@ package com.karishma.wallet.transfer;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.karishma.wallet.support.IntegrationTestBase;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpStatus;
 
 class TransferIT extends IntegrationTestBase {
@@ -100,5 +103,15 @@ class TransferIT extends IntegrationTestBase {
         var res = postWithKey("/transfers", body(asha, ravi, 0), Map.class);
         assertThat(res.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(res.getBody()).containsEntry("code", "INVALID_AMOUNT");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"fromWalletId", "toWalletId"})
+    void missingWalletIdReturns400ValidationFailed(String missing) {
+        Map<String, Object> body = new HashMap<>(body(newWallet("Asha", 100), newWallet("Ravi", 0), 10));
+        body.remove(missing);
+        var res = postWithKey("/transfers", body, Map.class);
+        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(res.getBody()).containsEntry("code", "VALIDATION_FAILED");
     }
 }

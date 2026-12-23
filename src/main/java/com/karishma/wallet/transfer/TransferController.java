@@ -1,5 +1,6 @@
 package com.karishma.wallet.transfer;
 
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -16,7 +17,7 @@ public class TransferController {
     }
 
     @PostMapping
-    public TransferResult transfer(@RequestBody TransferRequest request) {
+    public TransferResult transfer(@Valid @RequestBody TransferRequest request) {
         return service.transfer(request.fromWalletId(), request.toWalletId(), request.amountMinor());
     }
 }
