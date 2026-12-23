@@ -48,6 +48,12 @@ public class LedgerEntry {
         this.createdAt = Instant.now();
     }
 
+    public LedgerEntry(UUID walletId, EntryType type, long amountMinor, UUID counterpartyWalletId, UUID transferId) {
+        this(walletId, type, amountMinor, (String) null);
+        this.counterpartyWalletId = counterpartyWalletId;
+        this.transferId = transferId;
+    }
+
     public UUID getId() { return id; }
     public UUID getWalletId() { return walletId; }
     public EntryType getType() { return type; }

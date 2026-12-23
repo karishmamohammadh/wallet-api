@@ -36,11 +36,7 @@ public class WalletService {
     public LedgerEntry deposit(UUID walletId, long amountMinor) {
         requirePositive(amountMinor);
         Wallet wallet = get(walletId);
-        try {
-            wallet.setBalanceMinor(Math.addExact(wallet.getBalanceMinor(), amountMinor));
-        } catch (ArithmeticException e) {
-            throw new InvalidAmountException("Deposit would overflow the wallet balance");
-        }
+        credit(wallet, amountMinor);
         return ledger.save(new LedgerEntry(walletId, EntryType.DEPOSIT, amountMinor, null));
     }
 
@@ -48,14 +44,26 @@ public class WalletService {
     public LedgerEntry withdraw(UUID walletId, long amountMinor, String category) {
         requirePositive(amountMinor);
         Wallet wallet = get(walletId);
+        debit(wallet, amountMinor);
+        return ledger.save(new LedgerEntry(walletId, EntryType.WITHDRAWAL, amountMinor, category));
+    }
+
+    public static void credit(Wallet wallet, long amountMinor) {
+        try {
+            wallet.setBalanceMinor(Math.addExact(wallet.getBalanceMinor(), amountMinor));
+        } catch (ArithmeticException e) {
+            throw new InvalidAmountException("Deposit would overflow the wallet balance");
+        }
+    }
+
+    public static void debit(Wallet wallet, long amountMinor) {
         if (wallet.getBalanceMinor() < amountMinor) {
             throw new InsufficientFundsException(wallet.getBalanceMinor(), amountMinor);
         }
         wallet.setBalanceMinor(wallet.getBalanceMinor() - amountMinor);
-        return ledger.save(new LedgerEntry(walletId, EntryType.WITHDRAWAL, amountMinor, category));
     }
 
-    private static void requirePositive(long amountMinor) {
+    public static void requirePositive(long amountMinor) {
         if (amountMinor < 1) {
             throw new InvalidAmountException("amountMinor must be at least 1");
         }
