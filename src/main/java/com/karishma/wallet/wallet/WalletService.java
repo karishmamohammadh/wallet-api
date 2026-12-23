@@ -7,6 +7,8 @@ import com.karishma.wallet.error.WalletNotFoundException;
 import com.karishma.wallet.ledger.EntryType;
 import com.karishma.wallet.ledger.LedgerEntry;
 import com.karishma.wallet.ledger.LedgerRepository;
+import com.karishma.wallet.outbox.OutboxEvent;
+import com.karishma.wallet.outbox.OutboxRepository;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,9 +20,12 @@ public class WalletService {
 
     private final LedgerRepository ledger;
 
-    public WalletService(WalletRepository repository, LedgerRepository ledger) {
+    private final OutboxRepository outbox;
+
+    public WalletService(WalletRepository repository, LedgerRepository ledger, OutboxRepository outbox) {
         this.repository = repository;
         this.ledger = ledger;
+        this.outbox = outbox;
     }
 
     @Transactional
@@ -39,6 +44,7 @@ public class WalletService {
         requirePositive(amountMinor);
         Wallet wallet = get(walletId);
         credit(wallet, amountMinor);
+        outbox.save(new OutboxEvent(walletId, "wallet.deposited", amountMinor));
         return ledger.save(new LedgerEntry(walletId, EntryType.DEPOSIT, amountMinor, null));
     }
 
@@ -48,6 +54,7 @@ public class WalletService {
         requirePositive(amountMinor);
         Wallet wallet = get(walletId);
         debit(wallet, amountMinor);
+        outbox.save(new OutboxEvent(walletId, "wallet.withdrawn", amountMinor));
         return ledger.save(new LedgerEntry(walletId, EntryType.WITHDRAWAL, amountMinor, category));
     }
 

@@ -15,6 +15,7 @@ import com.karishma.wallet.error.SameWalletTransferException;
 import com.karishma.wallet.error.WalletNotFoundException;
 import com.karishma.wallet.ledger.LedgerEntry;
 import com.karishma.wallet.ledger.LedgerRepository;
+import com.karishma.wallet.outbox.OutboxRepository;
 import com.karishma.wallet.wallet.Wallet;
 import com.karishma.wallet.wallet.WalletRepository;
 import java.util.Optional;
@@ -26,7 +27,8 @@ class TransferServiceTest {
 
     private final WalletRepository wallets = mock(WalletRepository.class);
     private final LedgerRepository ledger = mock(LedgerRepository.class);
-    private final TransferService service = new TransferService(wallets, ledger);
+    private final OutboxRepository outbox = mock(OutboxRepository.class);
+    private final TransferService service = new TransferService(wallets, ledger, outbox);
 
     private Wallet wallet(long balance) {
         Wallet w = new Wallet("x");

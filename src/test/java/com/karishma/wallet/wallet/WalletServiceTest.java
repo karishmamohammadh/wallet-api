@@ -12,6 +12,7 @@ import com.karishma.wallet.error.InsufficientFundsException;
 import com.karishma.wallet.error.InvalidAmountException;
 import com.karishma.wallet.ledger.LedgerEntry;
 import com.karishma.wallet.ledger.LedgerRepository;
+import com.karishma.wallet.outbox.OutboxRepository;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -20,7 +21,8 @@ class WalletServiceTest {
 
     private final WalletRepository wallets = mock(WalletRepository.class);
     private final LedgerRepository ledger = mock(LedgerRepository.class);
-    private final WalletService service = new WalletService(wallets, ledger);
+    private final OutboxRepository outbox = mock(OutboxRepository.class);
+    private final WalletService service = new WalletService(wallets, ledger, outbox);
 
     private Wallet walletWithBalance(long balance) {
         Wallet w = new Wallet("Asha");
