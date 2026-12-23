@@ -1,10 +1,13 @@
 package com.karishma.wallet.wallet;
 
+import com.karishma.wallet.wallet.dto.AmountRequest;
 import com.karishma.wallet.wallet.dto.CreateWalletRequest;
+import com.karishma.wallet.wallet.dto.TransactionResponse;
 import com.karishma.wallet.wallet.dto.WalletResponse;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.UUID;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -32,5 +35,17 @@ public class WalletController {
     @GetMapping("/{id}")
     public WalletResponse get(@PathVariable UUID id) {
         return WalletResponse.from(service.get(id));
+    }
+
+    @PostMapping("/{id}/deposits")
+    public ResponseEntity<TransactionResponse> deposit(@PathVariable UUID id, @RequestBody AmountRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(TransactionResponse.from(service.deposit(id, request.amountMinor())));
+    }
+
+    @PostMapping("/{id}/withdrawals")
+    public ResponseEntity<TransactionResponse> withdraw(@PathVariable UUID id, @RequestBody AmountRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(TransactionResponse.from(service.withdraw(id, request.amountMinor(), request.category())));
     }
 }

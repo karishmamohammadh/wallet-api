@@ -36,7 +36,9 @@ class WalletControllerTest extends IntegrationTestBase {
     }
 
     @Test
-    void blankOwnerNameReturns400() {
-        assertThat(post(Map.of("ownerName", " ")).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    void blankOwnerNameReturns400WithCode() {
+        var res = post(Map.of("ownerName", " "));
+        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(res.getBody()).containsEntry("code", "VALIDATION_FAILED");
     }
 }

@@ -1,6 +1,11 @@
 package com.karishma.wallet.wallet;
 
+import com.karishma.wallet.error.InsufficientFundsException;
+import com.karishma.wallet.error.InvalidAmountException;
 import com.karishma.wallet.error.WalletNotFoundException;
+import com.karishma.wallet.ledger.EntryType;
+import com.karishma.wallet.ledger.LedgerEntry;
+import com.karishma.wallet.ledger.LedgerRepository;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -10,8 +15,11 @@ public class WalletService {
 
     private final WalletRepository repository;
 
-    public WalletService(WalletRepository repository) {
+    private final LedgerRepository ledger;
+
+    public WalletService(WalletRepository repository, LedgerRepository ledger) {
         this.repository = repository;
+        this.ledger = ledger;
     }
 
     @Transactional
@@ -22,5 +30,34 @@ public class WalletService {
     @Transactional(readOnly = true)
     public Wallet get(UUID id) {
         return repository.findById(id).orElseThrow(() -> new WalletNotFoundException(id));
+    }
+
+    @Transactional
+    public LedgerEntry deposit(UUID walletId, long amountMinor) {
+        requirePositive(amountMinor);
+        Wallet wallet = get(walletId);
+        try {
+            wallet.setBalanceMinor(Math.addExact(wallet.getBalanceMinor(), amountMinor));
+        } catch (ArithmeticException e) {
+            throw new InvalidAmountException("Deposit would overflow the wallet balance");
+        }
+        return ledger.save(new LedgerEntry(walletId, EntryType.DEPOSIT, amountMinor, null));
+    }
+
+    @Transactional
+    public LedgerEntry withdraw(UUID walletId, long amountMinor, String category) {
+        requirePositive(amountMinor);
+        Wallet wallet = get(walletId);
+        if (wallet.getBalanceMinor() < amountMinor) {
+            throw new InsufficientFundsException(wallet.getBalanceMinor(), amountMinor);
+        }
+        wallet.setBalanceMinor(wallet.getBalanceMinor() - amountMinor);
+        return ledger.save(new LedgerEntry(walletId, EntryType.WITHDRAWAL, amountMinor, category));
+    }
+
+    private static void requirePositive(long amountMinor) {
+        if (amountMinor < 1) {
+            throw new InvalidAmountException("amountMinor must be at least 1");
+        }
     }
 }

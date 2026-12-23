@@ -35,6 +35,8 @@ public class Wallet {
         this.createdAt = Instant.now();
     }
 
+    void setBalanceMinor(long balanceMinor) { this.balanceMinor = balanceMinor; }
+
     public UUID getId() { return id; }
     public String getOwnerName() { return ownerName; }
     public long getBalanceMinor() { return balanceMinor; }
